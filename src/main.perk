@@ -1,0 +1,303 @@
+import "stdio.h"
+import "string.h"
+import "malloc.h"
+import "stdlib.h"
+
+open "../lib/hashtable.perk"
+
+extern parse_string : (char*) -> command
+
+BEGIN_C
+extern command parse_string(char* input);
+END_C
+
+type binary_op = Add | Sub | Mul | Div | Eq | Gt | Lt
+
+type value =
+    | Int (int)
+    | Bool (bool)
+
+type expression = 
+    | Var (char*) 
+    | Num (int) 
+    | Bop (binary_op, expression, expression)
+
+type command = 
+    | Skip
+    | Print (expression) 
+    | Assign (char*, expression)
+    | Cond (expression, command, command) 
+    | Repeat (expression, command) 
+    | While (expression, command)
+    | Concat (command, command)
+
+fun pp_value (v : value) : char* {
+    match (v) {
+        Int(var n) { 
+            let buffer := malloc(cast(size_t, 12));  // enough for int
+            sprintf(cast(char*, buffer), "%d", n);
+            return cast(char*, buffer);
+        },
+        Bool(var b) {
+            return if b then strdup("true") else strdup ("false");
+        }
+    };
+    return strdup("");
+}
+
+fun pp_binary_op(op : binary_op) : char* {
+    match (op) {
+        Add { return strdup("+") },
+        Sub { return strdup("-") },
+        Mul { return strdup("*") },
+        Div { return strdup("/") },
+        Eq  { return strdup("=") },
+        Gt  { return strdup(">") },
+        Lt  { return strdup("<") }
+    };
+    return strdup ("unrecognized op");
+}
+
+fun failwith(msg : char*) : void {
+    puts(msg);
+    exit(1);
+}
+
+fun pp_expression(e : expression) : char* {
+    match (e) {
+        Var(var varname) { return varname },
+        Num(var n) { 
+            let buffer := malloc(cast(size_t, 12));  // enough for int
+            sprintf(cast(char*, buffer), "%d", n);
+            return cast(char*, buffer);
+        },
+        Bop(var op, var e1, var e2) {
+            let s1 := pp_expression (e1);
+            let s2 := pp_expression (e2);
+            let sop := pp_binary_op (op);
+
+            let buffer := cast(char*, malloc(strlen(s1) + strlen(s2) + strlen(sop) + 3));
+            sprintf(cast(char*, buffer), "%s %s %s", s1, sop, s2);
+
+            return buffer
+        }
+    };
+    return strdup ("unrecognized expr");
+}
+
+fun pp_program(p : command) : char* {
+    match (p) {
+        Skip { return strdup("skip") },
+        Print(var e) { 
+            let s := pp_expression (e);
+            let buffer := cast(char*, malloc(strlen(s) + 9));
+            sprintf(cast(char*, buffer), "print (%s)", s);
+            return buffer
+         },
+        Assign(var varname, var e) {
+            let s := pp_expression (e);
+            let buffer := cast(char*, malloc(strlen(s) + strlen(varname) + 5));
+            sprintf(cast(char*, buffer), "%s := %s", strdup(varname), s);
+            return buffer
+        },
+        Cond(var cond, var c1, var c2) { 
+            let s := pp_expression (cond);
+            let sc1 := pp_program (c1);
+            let sc2 := pp_program (c2);
+            let buffer := cast(char*, malloc(strlen(s) + strlen(sc1) + strlen(sc2) + 13));
+            sprintf(cast(char*, buffer), "if(%s){%s}else{%s}", s, sc1, sc2);
+            return buffer
+        },
+        Repeat(var e, var c) {
+            let sc := pp_program (c);
+            let se := pp_expression(e);
+            let buffer := cast(char*, malloc(strlen(sc) + 11 + strlen(se)));
+            sprintf(cast(char*, buffer), "repeat %s {%s}", se, sc);
+            return buffer
+        },
+        While(var cond, var c) {
+            let s := pp_expression (cond);
+            let sc := pp_program (c);
+            let buffer := cast(char*, malloc(strlen(sc) + strlen(s) + 12));
+            sprintf(cast(char*, buffer), "while (%s) {%s}", s, sc);
+            return buffer
+        },
+        Concat(var c1, var c2) {
+            let sc1 := pp_program (c1);
+            let sc2 := pp_program (c2);
+            let buffer := cast(char*, malloc(strlen(sc1) + strlen(sc2) + 3));
+            sprintf(cast(char*, buffer), "%s;\n%s", sc1, sc2);
+            return buffer
+        }
+    };
+    return strdup ("unrecognized command");
+}
+
+fun get_int_val (val: value) : int {
+    match (val) {
+        Int(var n) {return n},
+        _ {failwith ("Tried to treat boolean as an integer.\n"); return 0;}
+    };
+    return 0;
+}
+
+fun is_arith (op : binary_op) : bool {
+    match (op) {
+        Add {return true},
+        Sub {return true},
+        Mul {return true},
+        Div {return true},
+        _   {return false}
+    };
+    return false;
+}
+
+fun compute_arith (op : binary_op, x : value, y : value) : int {
+    let n1 := 0;
+    let n2 := 0;
+    match (x) {
+        Int(var x) {
+            n1 = x;
+        },
+        Bool(_) {
+            failwith("Type Error: expected int got bool");
+        }
+    };
+     match (y) {
+        Int(var x) {
+            n2 = x;
+        },
+        Bool(_) {
+            failwith("Type Error: expected int got bool");
+        }
+    };
+    match (op){
+        Add {return (n1 + n2)},
+        Sub {return (n1 - n2)},
+        Mul {return (n1 * n2)},
+        Div {if (n2 != 0) {
+                return (n1 / n2)
+            } else {
+                failwith ("Division by zero\n"); return 0
+            }},
+        _   {failwith ("wtf is this"); return 0}
+    };
+    return 0;
+}
+
+fun compute_comparison (op : binary_op, x : value, y : value) : bool {
+    let n1 := 0;
+    let n2 := 0;
+    match (x) {
+        Int(var x) {
+            n1 = x;
+        },
+        Bool(_) {
+            failwith("Type Error: expected int got bool");
+        }
+    };
+     match (y) {
+        Int(var x) {
+            n2 = x;
+        },
+        Bool(_) {
+            failwith("Type Error: expected int got bool");
+        }
+    };
+    match (op){
+        Eq {return (n1 == n2)},
+        Lt {return (n1 < n2)},
+        Gt {return (n1 > n2)},
+        _   {failwith ("wtf is this"); return false}
+    };
+    return false;
+}
+
+fun eval_expr(e : expression, ht : hashtbl) : value {
+     match (e) {
+        Var(var varname) {
+             let res := hashtbl_get_int(ht, varname);
+             return Int(res);
+        },
+        Num(var n) { 
+            return Int(n);
+        },
+        Bop(var op, var e1, var e2) {
+            let v1 := eval_expr (e1, ht);
+            let v2 := eval_expr (e2, ht);
+
+            if(is_arith(op)) {
+                return Int(compute_arith(op, v1, v2))
+            } else {
+                return Bool(compute_comparison(op, v1, v2))
+            }
+        }
+    };
+    failwith ("m so cacat sott");
+    return Int(0);
+}
+
+fun interpret_command (c : command, ht : hashtbl) : void {
+    match (c) {
+        Skip { return; },
+        Print(var e) { 
+            printf("%s\n", pp_value (eval_expr (e, ht)));
+         },
+        Assign(var varname, var e) {
+            let val := eval_expr (e, ht);
+            match (val) {
+                Int (var n) {hashtbl_set_int(ht, varname, n);},
+                Bool (var b) {hashtbl_set_int(ht, varname, if b then 1 else 0);}
+            };
+        },
+        Cond(var cond, var c1, var c2) { 
+           let val := eval_expr (cond, ht);
+           match (val) {
+                Bool (var b) {
+                    if(b) {interpret_command(c1, ht)}
+                    else {interpret_command(c2, ht)}
+                },
+                Int (var n) {
+                    if(n != 0) {interpret_command(c1, ht)}
+                    else {interpret_command(c2, ht)}
+                }
+            };
+        },
+        Repeat(var e, var c) {
+            let n := get_int_val(eval_expr (e, ht));
+            let i := 0;
+            for (i = 0; i < n; i++){
+                interpret_command(c, ht);
+            }
+            // interpret_command (Repeat(Num(n-1), c), ht);
+        },
+        While(var cond, var c) {
+            while (true) {
+                let val := eval_expr(cond, ht);
+                match (val) {
+                    Bool (var b) {
+                        if(b) {interpret_command(c, ht)}
+                        else {break}
+                    },
+                    Int (var n) {
+                        if(n != 0) {interpret_command(c, ht)}
+                        else {break}
+                    }
+                }
+            }
+        },
+        Concat(var c1, var c2) {
+            interpret_command (c1, ht);
+            interpret_command (c2, ht);
+        }
+    };
+    return;
+}
+
+fun main () : void {
+    let ht := init_hashtbl(100);
+    let p := parse_string("x := 10; while(x > 5) {x := x - 1; print(x)}");
+    interpret_command(p, ht);
+    hashtbl_destroy(ht);
+    return;
+}

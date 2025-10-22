@@ -1,0 +1,80 @@
+// terrificante fix.....
+
+import_local "../lib/oa_hash.h"
+import_local "../lib/htbl_compat.h"
+import "stdio.h"
+import "malloc.h"
+import "stdlib.h"
+
+extern oa_hash_init : (oa_hash*, oa_hash_entry*, int) ->  void
+extern oa_hash_set : (oa_hash*, char*, int, void*) ->  void *
+extern oa_hash_get : (oa_hash*, char*, int) ->  void*
+extern oa_hash_cleanup : (oa_hash*) -> void
+
+extern stderr : FILE*
+
+type hashtbl = Hashtbl (oa_hash*, oa_hash_entry*, int)
+
+fun init_hashtbl (size : int) : hashtbl {
+    let ht : oa_hash* = cast(oa_hash*, 0);
+    BEGIN_C
+    ht = malloc(sizeof(oa_hash));
+    END_C;
+    let n_entries := size;
+    let buckets : oa_hash_entry* = cast(oa_hash_entry*, 0);
+    BEGIN_C
+    buckets = malloc(n_entries * sizeof(oa_hash_entry));
+    END_C;
+    oa_hash_init(ht, buckets, size);
+
+    return Hashtbl(ht, buckets, size)
+}
+
+fun hashtbl_set (ht : hashtbl, key : char*, ptr_to_value : void* ) : void {
+    match (ht) {
+        Hashtbl (var hash_ptr, _, _) {
+            oa_hash_set(hash_ptr, key, cast(int, strlen(key)), ptr_to_value);
+        }
+    }
+}
+
+fun hashtbl_get (ht : hashtbl, key : char*) : void* {
+    match (ht) {
+        Hashtbl (var hash_ptr, _, _) {
+            let res := oa_hash_get(hash_ptr, key, cast(int, strlen(key)));
+
+            if (res == 0) {
+                fprintf(stderr, "Error: no element with key %s in hashtable.\n", key);
+                exit(1);
+            };
+
+            return res;
+        }
+    };
+
+    printf ("should not happen");
+    // should not reach this point
+    return cast(void*, 0);
+}
+
+fun hashtbl_destroy (ht : hashtbl) : void {
+    match (ht) {
+        Hashtbl (var hash_ptr, var entries, var n) {
+            oa_hash_cleanup(hash_ptr);
+            free(cast(void*, entries));
+            free(cast(void*, hash_ptr));
+        }
+    }
+}
+
+fun hashtbl_set_int (ht : hashtbl, key : char*, value : int ) : void {
+    let culo : int* = cast(int*, malloc(cast(size_t, 12)));
+    *culo = value;
+    hashtbl_set(ht, key, cast(void*, culo));
+}
+
+fun hashtbl_get_int (ht : hashtbl, key : char*) : int {
+    return *cast(int*, hashtbl_get (ht, key));
+}
+
+// TODO: rehash
