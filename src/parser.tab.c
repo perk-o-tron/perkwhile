@@ -71,7 +71,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include "while_main.h"
+#include "main.h"
 
 int yylex(void);
 int yyerror(const char *s);
@@ -79,7 +79,7 @@ void fatal(const char *s);
 
 command* parsed_program = NULL;
 
-#line 83 "build/parser.tab.c"
+#line 83 "src/parser.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -1126,125 +1126,125 @@ yyreduce:
   case 2: /* input: command_list  */
 #line 41 "src/parser.y"
                   {parsed_program = &(yyvsp[0].command);}
-#line 1130 "build/parser.tab.c"
+#line 1130 "src/parser.tab.c"
     break;
 
   case 3: /* expression: expression '+' expression  */
 #line 45 "src/parser.y"
                                          {(yyval.expression) = (Bop(Add(), (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1136 "build/parser.tab.c"
+#line 1136 "src/parser.tab.c"
     break;
 
   case 4: /* expression: expression '-' expression  */
 #line 46 "src/parser.y"
                                          {(yyval.expression) = (Bop(Sub(), (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1142 "build/parser.tab.c"
+#line 1142 "src/parser.tab.c"
     break;
 
   case 5: /* expression: expression '*' expression  */
 #line 47 "src/parser.y"
                                          {(yyval.expression) = (Bop(Mul(), (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1148 "build/parser.tab.c"
+#line 1148 "src/parser.tab.c"
     break;
 
   case 6: /* expression: expression '/' expression  */
 #line 48 "src/parser.y"
                                          {(yyval.expression) = (Bop(Div(), (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1154 "build/parser.tab.c"
+#line 1154 "src/parser.tab.c"
     break;
 
   case 7: /* expression: expression '<' expression  */
 #line 49 "src/parser.y"
                                          {(yyval.expression) = (Bop(Lt(),  (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1160 "build/parser.tab.c"
+#line 1160 "src/parser.tab.c"
     break;
 
   case 8: /* expression: expression '>' expression  */
 #line 50 "src/parser.y"
                                          {(yyval.expression) = (Bop(Gt(),  (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1166 "build/parser.tab.c"
+#line 1166 "src/parser.tab.c"
     break;
 
   case 9: /* expression: expression '=' expression  */
 #line 51 "src/parser.y"
                                          {(yyval.expression) = (Bop(Eq(),  (yyvsp[-2].expression), (yyvsp[0].expression)));}
-#line 1172 "build/parser.tab.c"
+#line 1172 "src/parser.tab.c"
     break;
 
   case 10: /* expression: NUMBER  */
 #line 52 "src/parser.y"
                                          {(yyval.expression) = (Num((yyvsp[0].num)));}
-#line 1178 "build/parser.tab.c"
+#line 1178 "src/parser.tab.c"
     break;
 
   case 11: /* expression: IDEN  */
 #line 53 "src/parser.y"
                                          {(yyval.expression) = (Var((yyvsp[0].id)));}
-#line 1184 "build/parser.tab.c"
+#line 1184 "src/parser.tab.c"
     break;
 
   case 12: /* expression: LPAREN expression RPAREN  */
 #line 54 "src/parser.y"
                                          {(yyval.expression) = (yyvsp[-1].expression);}
-#line 1190 "build/parser.tab.c"
+#line 1190 "src/parser.tab.c"
     break;
 
   case 13: /* command_list: command  */
 #line 58 "src/parser.y"
                {(yyval.command) = (yyvsp[0].command);}
-#line 1196 "build/parser.tab.c"
+#line 1196 "src/parser.tab.c"
     break;
 
   case 14: /* command_list: command SEMICOLON command_list  */
 #line 59 "src/parser.y"
                                          {(yyval.command) = (Concat((yyvsp[-2].command), (yyvsp[0].command)));}
-#line 1202 "build/parser.tab.c"
+#line 1202 "src/parser.tab.c"
     break;
 
   case 15: /* command: IDEN ASSIGN expression  */
 #line 63 "src/parser.y"
                                                                                                         {(yyval.command) = (Assign ((yyvsp[-2].id), (yyvsp[0].expression)));}
-#line 1208 "build/parser.tab.c"
+#line 1208 "src/parser.tab.c"
     break;
 
   case 16: /* command: SKIP  */
 #line 64 "src/parser.y"
                                                                                                         {(yyval.command) = (Skip());}
-#line 1214 "build/parser.tab.c"
+#line 1214 "src/parser.tab.c"
     break;
 
   case 17: /* command: PRINT LPAREN expression RPAREN  */
 #line 65 "src/parser.y"
                                                                                                         {(yyval.command) = (Print((yyvsp[-1].expression)));}
-#line 1220 "build/parser.tab.c"
+#line 1220 "src/parser.tab.c"
     break;
 
   case 18: /* command: IF LPAREN expression RPAREN LBRACE command_list RBRACE ELSE LBRACE command_list RBRACE  */
 #line 66 "src/parser.y"
                                                                                                         {(yyval.command) = (Cond((yyvsp[-8].expression), (yyvsp[-5].command), (yyvsp[-1].command)));}
-#line 1226 "build/parser.tab.c"
+#line 1226 "src/parser.tab.c"
     break;
 
   case 19: /* command: IF expression  */
 #line 67 "src/parser.y"
                                                                                                         {fatal("Expected \"(\" after if");}
-#line 1232 "build/parser.tab.c"
+#line 1232 "src/parser.tab.c"
     break;
 
   case 20: /* command: REPEAT expression LBRACE command_list RBRACE  */
 #line 68 "src/parser.y"
                                                                                                         {(yyval.command) = (Repeat((yyvsp[-3].expression), (yyvsp[-1].command)));}
-#line 1238 "build/parser.tab.c"
+#line 1238 "src/parser.tab.c"
     break;
 
   case 21: /* command: WHILE expression LBRACE command_list RBRACE  */
 #line 69 "src/parser.y"
                                                                                                         {(yyval.command) = (While((yyvsp[-3].expression), (yyvsp[-1].command)));}
-#line 1244 "build/parser.tab.c"
+#line 1244 "src/parser.tab.c"
     break;
 
 
-#line 1248 "build/parser.tab.c"
+#line 1248 "src/parser.tab.c"
 
       default: break;
     }

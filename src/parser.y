@@ -1,7 +1,7 @@
 %{
 #include <stdio.h>
 #include <stdlib.h>
-#include "while_main.h"
+#include "main.h"
 
 int yylex(void);
 int yyerror(const char *s);

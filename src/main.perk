@@ -216,7 +216,7 @@ fun compute_comparison (op : binary_op, x : value, y : value) : bool {
 fun eval_expr(e : expression, ht : hashtbl) : value {
      match (e) {
         Var(var varname) {
-             let res := hashtbl_get_int(ht, varname);
+             let res := hashtbl_get @ int (ht, varname);
              return Int(res);
         },
         Num(var n) { 
@@ -246,8 +246,8 @@ fun interpret_command (c : command, ht : hashtbl) : void {
         Assign(var varname, var e) {
             let val := eval_expr (e, ht);
             match (val) {
-                Int (var n) {hashtbl_set_int(ht, varname, n);},
-                Bool (var b) {hashtbl_set_int(ht, varname, if b then 1 else 0);}
+                Int (var n) {hashtbl_set @ int(ht, varname, n);},
+                Bool (var b) {hashtbl_set @ int(ht, varname, if b then 1 else 0);}
             };
         },
         Cond(var cond, var c1, var c2) { 

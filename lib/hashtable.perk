@@ -1,10 +1,11 @@
-// terrificante fix.....
-
-import_local "../lib/oa_hash.h"
+import_local "oa_hash.h"
 import_local "../lib/htbl_compat.h"
 import "stdio.h"
 import "malloc.h"
 import "stdlib.h"
+import "string.h"
+
+open "example.perk"
 
 extern oa_hash_init : (oa_hash*, oa_hash_entry*, int) ->  void
 extern oa_hash_set : (oa_hash*, char*, int, void*) ->  void *
@@ -30,7 +31,7 @@ fun init_hashtbl (size : int) : hashtbl {
     return Hashtbl(ht, buckets, size)
 }
 
-fun hashtbl_set (ht : hashtbl, key : char*, ptr_to_value : void* ) : void {
+fun hashtbl_set_vs (ht : hashtbl, key : char*, ptr_to_value : void* ) : void {
     match (ht) {
         Hashtbl (var hash_ptr, _, _) {
             oa_hash_set(hash_ptr, key, cast(int, strlen(key)), ptr_to_value);
@@ -38,7 +39,7 @@ fun hashtbl_set (ht : hashtbl, key : char*, ptr_to_value : void* ) : void {
     }
 }
 
-fun hashtbl_get (ht : hashtbl, key : char*) : void* {
+fun hashtbl_get_vs (ht : hashtbl, key : char*) : void* {
     match (ht) {
         Hashtbl (var hash_ptr, _, _) {
             let res := oa_hash_get(hash_ptr, key, cast(int, strlen(key)));
@@ -67,14 +68,14 @@ fun hashtbl_destroy (ht : hashtbl) : void {
     }
 }
 
-fun hashtbl_set_int (ht : hashtbl, key : char*, value : int ) : void {
-    let culo : int* = cast(int*, malloc(cast(size_t, 12)));
+fun <T> hashtbl_set (ht : hashtbl, key : char*, value : T ) : void {
+    let culo : T* = cast(T*, malloc(cast(size_t, 12)));
     *culo = value;
-    hashtbl_set(ht, key, cast(void*, culo));
+    hashtbl_set_vs(ht, key, cast(void*, culo));
 }
 
-fun hashtbl_get_int (ht : hashtbl, key : char*) : int {
-    return *cast(int*, hashtbl_get (ht, key));
+fun <T> hashtbl_get (ht : hashtbl, key : char*) : T {
+    return *cast(T*, hashtbl_get_vs (ht, key));
 }
 
 // TODO: rehash
