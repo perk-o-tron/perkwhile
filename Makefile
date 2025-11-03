@@ -21,7 +21,7 @@ PERKFLAGS = -o $(BUILD_DIR)
 all: $(OUTPUT)
 
 run: $(OUTPUT)
-	./$(OUTPUT)
+	./$(OUTPUT) test_program.pw
 
 # Generate the parser and lexer files
 $(YACC_C) $(YACC_H): $(YACC_FILE)

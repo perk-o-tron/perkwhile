@@ -294,9 +294,75 @@ fun interpret_command (c : command, ht : hashtbl) : void {
     return;
 }
 
-fun main () : void {
+fun readFile(filename : char*, outSize : size_t*) : char* {
+    let fp : FILE * = fopen(filename, "rb");
+    if (fp == 0) {
+        perror("File open failed");
+        return cast(char*, 0);
+    };
+
+    let buffer_size : size_t = cast(size_t, 1024);      // initial buffer size
+    let length : size_t = cast(size_t, 0);              // number of bytes read
+    let buffer : char* = cast(char*, malloc(buffer_size));
+
+    BEGIN_C
+    if (!buffer) {
+        perror("Memory allocation failed");
+        fclose(fp);
+        return NULL;
+    }
+
+    size_t bytes_read;
+    while ((bytes_read = fread(buffer + length, 1, buffer_size - length, fp)) > 0) {
+        length += bytes_read;
+
+        // Expand buffer if full
+        if (length == buffer_size) {
+            buffer_size *= 2;
+            char *new_buffer = realloc(buffer, buffer_size);
+            if (!new_buffer) {
+                perror("Memory realloc failed");
+                free(buffer);
+                fclose(fp);
+                return NULL;
+            }
+            buffer = new_buffer;
+        }
+    }
+
+    fclose(fp);
+
+    // null-terminate buffer
+    char *final_buffer = realloc(buffer, length + 1);
+    if (!final_buffer) {
+        free(buffer);
+        perror("Final realloc failed");
+        return NULL;
+    }
+    buffer = final_buffer;
+    buffer[length] = '\0';
+
+    if (outSize) {
+        *outSize = length;
+    }
+    END_C;
+
+    return buffer;
+}
+
+// BUG IF SET ARGV AS [CHAR*] !!!!!
+fun main (argc : int, argv : char**) : void {
+
+    if(argc <= 1) {
+        printf ("Usage: first argument = filename\n");
+        return;
+    };
+
+    let prog_len : size_t = cast(size_t, 0);
+    let program : char* = readFile(argv[1], &prog_len);
+
     let ht := init_hashtbl(100);
-    let p := parse_string("x := 10; while(x > 5) {x := x - 1; print(x)}");
+    let p := parse_string(program);
     interpret_command(p, ht);
     hashtbl_destroy(ht);
     return;
